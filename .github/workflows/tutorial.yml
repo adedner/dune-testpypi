@@ -331,6 +331,21 @@ jobs:
           echo "Cloning and configuring module from $FEMEXPGITURL"
           git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMEXPGITURL"
           cd dune-fem-examples
+
+          echo "=== Python environment before dunecontrol ==="
+          echo "PATH=$PATH"
+          echo "VIRTUAL_ENV=$VIRTUAL_ENV"
+          which python
+          which python3
+          python --version
+          python3 --version
+
+          python -c 'import sys; print("sys.executable =", sys.executable); print("sys.prefix =", sys.prefix); print("sys.base_prefix =", sys.base_prefix)'
+          python -c 'import jupytext; print("jupytext =", jupytext.__file__)'
+
+          echo "=== CMake ==="
+          cmake --version
+
           dunecontrol --current all
 
           python ../run-tutorial.py \
