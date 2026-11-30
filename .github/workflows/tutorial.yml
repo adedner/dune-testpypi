@@ -354,14 +354,14 @@ jobs:
 
           echo "=== Python config ==="
           "$VIRTUAL_ENV/bin/python3" -c '
-import sys, sysconfig
-print("executable:", sys.executable)
-print("prefix:", sys.prefix)
-print("base_prefix:", sys.base_prefix)
-print("include:", sysconfig.get_config_var("INCLUDEPY"))
-print("libdir:", sysconfig.get_config_var("LIBDIR"))
-print("LDLIBRARY:", sysconfig.get_config_var("LDLIBRARY"))
-'
+          import sys, sysconfig
+          print("executable:", sys.executable)
+          print("prefix:", sys.prefix)
+          print("base_prefix:", sys.base_prefix)
+          print("include:", sysconfig.get_config_var("INCLUDEPY"))
+          print("libdir:", sysconfig.get_config_var("LIBDIR"))
+          print("LDLIBRARY:", sysconfig.get_config_var("LDLIBRARY"))
+          '
 
           echo "=================== exporting Python3_EXECUTABLE"
           export Python3_EXECUTABLE="$VIRTUAL_ENV/bin/python3"
