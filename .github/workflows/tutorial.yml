@@ -216,20 +216,37 @@ jobs:
           # We will use a conda environment to make sure petsc and petsc4py
           # are recent versions and work with the right Python version - we
           # don't want to compile petsc from scratch to reduce runtime:
+          echo "====================================="
+          echo "=== before conda Python ==="
+          which python3
+          python3 --version
+          python3 -c 'import sys; print(sys.executable); print(sys.version)'
           if [ "$RUNNER_OS" == "Linux" ]; then
             sudo apt-get remove petsc-dev python3-mpi4py python3-ufl python3-petsc4py-real
             wget -qO /tmp/miniforge.sh https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
             bash /tmp/miniforge.sh -b -p $HOME/miniforge
             # export PATH="$HOME/miniforge/bin:$PATH"
             PATH="$HOME/miniforge/bin:$PATH" conda install -y -n base -c conda-forge mamba
+                  --destination ../artifacts-${{ matrix.test }} \
             PATH="$HOME/miniforge/bin:$PATH" mamba create -y -n petsc -c conda-forge python=${{ matrix.python }} petsc petsc4py openmpi mpi4py
             source $HOME/miniforge/bin/activate petsc
           fi
           # not using an extra env although the conda setup already has one
           # - might be worth figuring out at some point how to avoid this
           # step with the conda environment
+          echo "=== after conda Python ==="
+          which python3
+          python3 --version
+          python3 -c 'import sys; print(sys.executable); print(sys.version)'
+
           python3 -m venv --system-site-packages dune-env
           source dune-env/bin/activate
+          echo "=== after dune-env Python ==="
+          which python3
+          python3 --version
+          python3 -c 'import sys; print(sys.executable); print(sys.version)'
+          echo "====================================="
+
           PYVERS=`python3 --version`
           echo "Selected python version $PYVERS"
           pip3 install --upgrade pip
@@ -338,8 +355,8 @@ jobs:
 
             python dune-fem-tutorial/doc/copy_tutorial_artifacts.py \
                   --source build-cmake/demos \
-                  --destination ../artifacts-${{ matrix.test }} \
-                  --destination "../artifacts-${{ matrix.test }}"
+                  --destination "../artifacts-${{ matrix.test }}" \
+                  $(cat build-cmake/tutorial-artifacts.txt)
           fi
         shell: bash
       - name: Upload Notebook
