@@ -175,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macOS-latest]
+        os: [ubuntu-24.04, macOS-latest]
         test: [coreA, coreB, extensions]
         # python: [3.9, 3.13] # 3.13 mpi4py not building on macOS (tested 18/05)
         # NOTE: upload of artifacts is only done by one Python job
@@ -316,7 +316,7 @@ jobs:
           cd dune-fem-examples
           dunecontrol --current all
 
-          python ../../run-tutorial.py \
+          python ../run-tutorial.py \
                  ${{ matrix.test }} \
                  ${{ steps.cpu-cores.outputs.count }} \
                  $MAKE_NOTEBOOK
