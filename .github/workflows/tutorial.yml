@@ -305,31 +305,12 @@ jobs:
           fi
           echo "================================"
           source dune-env/bin/activate
+          # this fixes an issue with the get python setting these variable
+          # causing find_package to fail to find the venv python
+          unset Python3_ROOT_DIR
+          unset Python_ROOT_DIR
           echo "USING python"
           python --version
-
-          echo "==== small cmake project (with set ROOT_DIR) ==="
-          echo "Python3_ROOT_DIR=$Python3_ROOT_DIR"
-          echo "Python_ROOT_DIR=$Python_ROOT_DIR"
-          cmake -S ci/test-find-python -B ci/test-find-python/build
-          echo "===== second run ===="
-          # Force FindPython3 to only consider the active venv
-          cmake \
-            -S ci/test-find-python \
-            -B ci/test-find-python/build-only \
-            -DPython3_FIND_VIRTUALENV=ONLY
-          echo "===== done ====="
-          echo "==== small cmake project (unset ROOT_DIR) ==="
-          env -u Python3_ROOT_DIR \
-          cmake -S ci/test-find-python -B ci/test-find-python/build
-          echo "===== second run ===="
-          # Force FindPython3 to only consider the active venv
-          env -u Python3_ROOT_DIR \
-          cmake \
-            -S ci/test-find-python \
-            -B ci/test-find-python/build-only \
-            -DPython3_FIND_VIRTUALENV=ONLY
-          echo "===== done ====="
 
           pip list
           export DUNE_LOG_LEVEL=$LOGLEVEL
@@ -355,42 +336,6 @@ jobs:
           echo "Cloning and configuring module from $FEMEXPGITURL"
           git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMEXPGITURL"
           cd dune-fem-examples
-
-          echo "=== Python environment before dunecontrol ==="
-          echo "PATH=$PATH"
-          echo "VIRTUAL_ENV=$VIRTUAL_ENV"
-          which python
-          which python3
-          python --version
-          python3 --version
-
-          python -c 'import sys; print("sys.executable =", sys.executable); print("sys.prefix =", sys.prefix); print("sys.base_prefix =", sys.base_prefix)'
-          python -c 'import jupytext; print("jupytext =", jupytext.__file__)'
-
-          echo "=== CMake ==="
-          cmake --version
-
-          echo "=== venv Python files ==="
-          ls -l "$VIRTUAL_ENV/bin/python3"
-          ls -l "$VIRTUAL_ENV/include" || true
-
-          echo "=== base Python ==="
-          ls -l "$(dirname "$(which python3)")/../include" || true
-
-          echo "=== Python config ==="
-          "$VIRTUAL_ENV/bin/python3" -c '
-          import sys, sysconfig
-          print("executable:", sys.executable)
-          print("prefix:", sys.prefix)
-          print("base_prefix:", sys.base_prefix)
-          print("include:", sysconfig.get_config_var("INCLUDEPY"))
-          print("libdir:", sysconfig.get_config_var("LIBDIR"))
-          print("LDLIBRARY:", sysconfig.get_config_var("LDLIBRARY"))
-          '
-
-          echo "=================== exporting Python3_EXECUTABLE"
-          export Python3_EXECUTABLE="$VIRTUAL_ENV/bin/python3"
-
 
           dunecontrol --current all
 
