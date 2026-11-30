@@ -240,6 +240,26 @@ jobs:
 
           python3 -m venv --system-site-packages dune-env
           source dune-env/bin/activate
+
+          echo "==== small cmake project (with Development) ==="
+          cmake -S ci/test-find-python -B ci/test-find-python/build
+          echo "===== second run ===="
+          # Force FindPython3 to only consider the active venv
+          cmake \
+            -S ci/test-find-python \
+            -B ci/test-find-python/build-only \
+            -DPython3_FIND_VIRTUALENV=ONLY
+          echo "===== done ====="
+          echo "==== small cmake project (without Development) ==="
+          cmake -S ci/test-find-python1 -B ci/test-find-python1/build
+          echo "===== second run ===="
+          # Force FindPython3 to only consider the active venv
+          cmake \
+            -S ci/test-find-python1 \
+            -B ci/test-find-python1/build-only \
+            -DPython3_FIND_VIRTUALENV=ONLY
+          echo "===== done ====="
+
           echo "=== after dune-env Python ==="
           which python3
           python3 --version
