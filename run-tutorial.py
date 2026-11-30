@@ -50,47 +50,29 @@ tests = {
       "fieldsplitStokes.py",
       "overview_of_advection_solver.py",
     ]}
-"""
-tests = {
-    "coreA":[
-      "crystal.py",
-      "wave.py",
-      "parallelrun.py",
-    ],
-    "coreB":[
-      "crystal.py",
-    ],
-    "extensions":[
-      "cylinder.py"
-    ]}
-"""
 
-disabled = ["3dexample.py"]
+if False: # just for quick testing - change to False for full tutorial build
+    tests = {
+        "coreA":[
+          "crystal.py",
+          "wave.py",
+          "parallelrun.py",
+        ],
+        "coreB":[
+          "crystal.py",
+        ],
+        "extensions":[
+          "cylinder.py"
+        ]}
 
-def makeNotebook(script,notebook):
+disabled = ["3dexample.py","parallelrun"]
+
+def makeNotebook(base,script,notebook):
     # simply running make fails with 'parallelrun' for some reason
     # possibly jupytext --execute is a problem
-    if False:
-        cmd = ['make',notebook]
-    else: 
-        # run jupytext without --execute
-        cmd = ['jupytext',script,'--to','ipynb','--set-kernel','python3',
-               '--output',f'tmp{notebook}']
-        print("...",cmd,flush=True)
-        start = time.time()
-        ret = subprocess.run(cmd)
-        # now run nbconvert or papermill (some more output)
-        if True:
-            cmd = ['jupyter','nbconvert','--to','notebook','--execute',
-                   '--debug',
-                   '--ExecutePreprocessor.timeout=600',
-                   '--ExecutePreprocessor.kernel_name=python3',
-                   f'tmp{notebook}','--output',notebook]
-        else:
-            cmd = ['papermill','--kernel', 'python3','--progress-bar',
-                   '--request-save-on-cell-execute',
-                   '--execution-timeout', '600',
-                   f'tmp{notebook}',notebook]
+    # use papermil or try to run jupytext and the jupyter execute call by
+    # hand - needs investigating
+    cmd = ['cmake','--build','build-cmake','--target',f'{base}_nb']
     print("...",cmd,flush=True)
     result = subprocess.run(cmd)
     ret = result.returncode
@@ -105,61 +87,46 @@ def execute(process, make_notebook):
     print("START:",process,"...",flush=True)
     if process in disabled: return [process,'disabled']
     script = process
-    codeOnly = process[:-3] # remove .py
-    codeOnly += "_script.py"
-    notebook = process[:-3] # remove .py
-    notebook += "_nb.ipynb"
+    base = process[:-3] # remove .py
+    codeOnly = f"{base}_script.py"
+    notebook = f"{base}_nb.ipynb"
 
     # first generate and run code only script
-    cmd = ['env','PYTHONUNBUFFERED=1','python','extractpy.py',process[:-3] ]
+    cmd = ['cmake','--build', 'build-cmake', '--target',f"{base}_script"]
     print("...",cmd,flush=True)
     result = subprocess.run(cmd)
     ret = result.returncode
     if not ret == 0:
         return
-    cmd = ['env','PYTHONUNBUFFERED=1','DUNEPY_DISABLE_PLOTTING=1','python',codeOnly]
+    cmd = ['env','PYTHONUNBUFFERED=1','DUNEPY_DISABLE_PLOTTING=1','python',
+              f"build-cmake/demos/{codeOnly}"]
     print("...",cmd,flush=True)
     start = time.time()
     result = subprocess.run(cmd)
     ret = result.returncode
     used = time.time() - start
-    print("...",script,f"completed ({ret}) in {used}sec",flush=True)
+    print("...",codeOnly,f"completed ({ret}) in {used}sec",flush=True)
     
     # on success also build notebook
     if make_notebook == 1 and ret == 0:
         start = time.time()
-        ret = makeNotebook(script,notebook)
+        ret = makeNotebook(base,script,notebook)
         used2 = time.time() - start
         print("...",notebook,f"completed ({ret}) in {used2}sec",flush=True)
         used += used2
 
     return [script,ret,used]
 
-def build(tests,cores):
-    tests = [t[:-3] for t in tests] # remove .py
-    print("PRECOMPILE",flush=True)
-    cmd = f"cd ../data ; python build.py {cores} " + " ".join(tests) + " ; cd ../doc"
-    print("...",cmd,flush=True)
-    ret = os.system(cmd)
-    print(f"... preccompile completed ({ret})",flush=True)
-    return ret
-
 if __name__ == "__main__":
     examples = sys.argv[1]   # which subset of tests to execute
                              # i.e. coreA, coreB, extensions
     cores = sys.argv[2]      # how many cores are available to run scripts in parallel
-                             # used only for prebuild - actual scripts are
-                             # run in serial at the moment (see Pool below)
+                             # not used at the moment actual scripts are
+                             # run in serial (see Pool below)
     make_notebook = int(sys.argv[3])
     print("Make notebook?", make_notebook)
 
     print(f"Have {cores} cores available",flush=True)
-
-    # prebuild to populate dune-py if possible
-    # ret = build(tests[examples],cores)
-    # some precompilation failed but we are not yet treating this as an error
-    # if not ret == 0:
-    #     sys.exit(2)
 
     # now run the actual script subset could be in parallel but currently isn't
     process_pool = multiprocessing.Pool(processes = 1)

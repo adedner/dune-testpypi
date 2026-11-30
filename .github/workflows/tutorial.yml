@@ -7,10 +7,7 @@ name: test tutorial
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   DOWNURL: 'https://github.com/dune-project'
-  # same for dune and github build, different for lund
-  FEMPYGITURL: 'https://github.com/dune-project/dune-fempy.git'
-  #DOWNURL: 'https://gitlab.dune-project.org'
-  #FEMPYGITURL: 'https://gitlab.dune-project.org/dune-fem/dune-fempy.git'
+  FEMEXPGITURL: 'https://gitlab.dune-project.org/dune-fem/dune-fem-examples.git'
 
 # Controls when the action will run.
 on:        # yamllint disable-line rule:truthy
@@ -28,14 +25,14 @@ on:        # yamllint disable-line rule:truthy
         default: true
       uploadNB:
         type: boolean
-        description: upload new notebooks [true]
+        description: upload new artifacts [true]
         required: true
         default: true
       download:
         type: choice
-        description: 'download location ( dune | github | lund ) [github]'
+        description: 'download location ( dune | github | lund ) [dune]'
         required: true
-        default: 'github'
+        default: 'dune'
         options:
           - dune
           - github
@@ -58,15 +55,15 @@ on:        # yamllint disable-line rule:truthy
         description: 'fem tag e.g. (master | v2.8.0.1) [master]'
         required: true
         default: 'master'
-      fempybranch:
+      femexpbranch:
         # note: this should be either 'master' or a tag of the form
         #       vN where 'N' is a legal python package version
         #       e.g. N=2.8.0rc1
         #       otherwise the distributions will not be generated
         #       and the build will fail
-        description: 'fempy tag e.g. (master | v2.8.0.1) [master]'
+        description: 'fem-examples tag e.g. (main | v2.8.0.1) [main]'
         required: true
-        default: 'master'
+        default: 'main'
       testingbranch:
         # note: this should be either 'master' or a tag of the form
         #       vN where 'N' is a legal python package version
@@ -107,25 +104,26 @@ jobs:
         run: echo ${{ github.event.inputs.distinct_id }}
       - name: downloadGithub
         if: github.event.inputs.download == 'github'
-        run: echo "DOWNURL=https://github.com/${{ github.repository_owner }}" >> $GITHUB_ENV
-        # run: echo "DOWNURL=https://github.com/adedner" >> $GITHUB_ENV
+        run: |
+          echo "DOWNURL=https://github.com/${{ github.repository_owner }}" >> $GITHUB_ENV
+          echo "FEMEXPGITURL=https://github.com/${{ github.repository_owner }}/dune-fem-examples.git" >> $GITHUB_ENV
       - name: downloadLund
         if: github.event.inputs.download == 'lund'
         run: |
           echo "DOWNURL=https://gitlab.maths.lu.se/dune" >> $GITHUB_ENV
-          echo "FEMPYGITURL=https://gitlab.maths.lu.se/dune/dune-fempy.git" >> $GITHUB_ENV
+          echo "FEMEXPGITURL=https://gitlab.maths.lu.se/dune/dune-fem-examples.git" >> $GITHUB_ENV
       - name: printParameters
         run: |
           echo "Workflow parameters"
           echo "Using github branch    : ${GITHUB_REF#refs/heads/}"
           echo "Using log level        : ${{ github.event.inputs.logLevel }}"
           echo "Using download         : ${{ env.DOWNURL }}"
-          echo "Using fempy-url        : ${{ env.FEMPYGITURL }}"
+          echo "Using fem-example-url  : ${{ env.FEMEXPGITURL }}"
           echo "Using dune-core  branch: ${{ github.event.inputs.branch }}"
           echo "Using dune-fem   branch: ${{ github.event.inputs.fembranch }}"
-          echo "Using dune-fempy branch: ${{ github.event.inputs.fempybranch }}"
+          echo "Using dune-fem-example branch: ${{ github.event.inputs.femexpbranch }}"
           echo "Run tests: ${{ github.event.inputs.runTests }}"
-          echo "upload notebooks: ${{ github.event.inputs.uploadNB }}"
+          echo "upload artifacts: ${{ github.event.inputs.uploadNB }}"
           echo "compile flags:  ${{ github.event.inputs.cxxFlags }}"
           echo "ref: ${{ github.ref }}"
       - name: starting
@@ -180,7 +178,7 @@ jobs:
         os: [ubuntu-latest, macOS-latest]
         test: [coreA, coreB, extensions]
         # python: [3.9, 3.13] # 3.13 mpi4py not building on macOS (tested 18/05)
-        # NOTE: upload of notebook artifacts is only done by one Python job
+        # NOTE: upload of artifacts is only done by one Python job
         #       if changing 3.14 then also remember to change the if
         #       statement in the final step!
         python: ['3.10', '3.14']
@@ -271,7 +269,7 @@ jobs:
         id: cpu-cores
       - name: Set tutorial path
         if: github.event.inputs.download == 'lund'
-        run: echo "FEMPYGITURL=https://gitlab.maths.lu.se/dune/dune-fempy.git" >> $GITHUB_ENV
+        run: echo "FEMEXPGITURL=https://gitlab.maths.lu.se/dune/dune-fem-examples.git" >> $GITHUB_ENV
       - name: Run tutorial
         run: |
           set -e
@@ -305,25 +303,7 @@ jobs:
             python -c "import petsc4py,sys; print(petsc4py.get_include())"
           fi
           which python
-          # echo "========================"
-          # echo "========================"
-          # cd dune-env/.cache/dune-py
-          # rm CMakeCache.txt
-          # cmake .
-          # cd ../../..
-          # echo "========================"
-          # echo "========================"
-          # cat dune-env/.cache/dune-py/CMakeCache.txt
-          # echo "========================"
-          # cat dune-env/.cache/dune-py/CMakeFiles/CMakeOutput.log
-          # echo "========================"
-          # cat dune-env/.cache/dune-py/CMakeFiles/CMakeError.log
-          # echo "========================"
-          # echo "========================"
-          echo "Cloning from ${{ env.FEMPYGITURL }}"
-          git clone --depth 1 -b ${{ github.event.inputs.fempybranch }} ${{ env.FEMPYGITURL }}
-          cd dune-fempy/doc
-          make clean
+
           export UCX_TLS=tcp,self
           export OMPI_MCA_pml=ob1
 
@@ -331,29 +311,51 @@ jobs:
           mpiexec --version
           python -c 'from mpi4py import MPI; print(MPI.Get_library_version())'
 
-          python ../../run-tutorial.py ${{ matrix.test }} ${{ steps.cpu-cores.outputs.count }} $MAKE_NOTEBOOK  #
-          cd ..
+          echo "Cloning and configuring module from $FEMEXPGITURL"
+          git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMEXPGITURL"
+          cd dune-fem-examples
+          dunecontrol --current all
+
+          python ../../run-tutorial.py \
+                 ${{ matrix.test }} \
+                 ${{ steps.cpu-cores.outputs.count }} \
+                 $MAKE_NOTEBOOK
+
           if [ "$MAKE_NOTEBOOK" == "1" ]; then
-            mkdir ../notebooks-${{ matrix.test }}
-            git status --porcelain | awk 'match($1, "M"){print $2}' > newfiles.txt
-            cat newfiles.txt | xargs cp -t ../notebooks-${{ matrix.test }}
-            cd ..
+            mkdir -p ../artifacts-${{ matrix.test }}
+
+            FEMTUTURL="${FEMEXPGITURL/examples/tutorial}"
+            echo "Cloning from $FEMTUTURL"
+            git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMTUTURL"
+
+            rsync -a \
+                --exclude='artifacts/' \
+                --exclude='checks/' \
+                --exclude='CMakeLists.txt' \
+                --exclude='conf.py.in' \
+                dune-fem-tutorial/doc/ \
+                "../artifacts-${{ matrix.test }}/"
+
+            python dune-fem-tutorial/doc/copy_tutorial_artifacts.py \
+                  --source build-cmake/demos \
+                  --destination ../artifacts-${{ matrix.test }} \
+                  --destination "../artifacts-${{ matrix.test }}"
           fi
         shell: bash
       - name: Upload Notebook
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
         uses: actions/upload-artifact@v7
         with:
-          name: notebooks-${{ matrix.test }}
-          path: notebooks-${{ matrix.test }}
+          name: artifacts-${{ matrix.test }}
+          path: artifacts-${{ matrix.test }}
 
   pushnbs:
-    name: push notebooks
+    name: push artifacts
     needs: test
     if: ${{ github.event.inputs.uploadNB == 'true' }}
     runs-on: [ubuntu-latest]
     steps:
-      - name: checkout dune-fem-tutorial
+      - name: checkout github's dune-fem-tutorial 
         uses: actions/checkout@v6
         with:
           repository: dune-project/dune-fem-tutorial
@@ -363,22 +365,21 @@ jobs:
         run: |
           git config --global user.name "Tutorial Bot"
           git config --global user.email "<>"
-          # git config --unset-all http.https://github.com/.extraheader
       - name: Download All Notebooks
         uses: actions/download-artifact@v8
         with:
-          path: notebooks
-          pattern: notebooks-*
+          path: artifacts
+          pattern: artifacts-*
           merge-multiple: true
       - name: copy to dune-fem-tutorial
         run: |
-          # this is run inside dune-fem-tutorial folder
+          # this is run inside github's dune-fem-tutorial folder
           git rm -r doc
           git commit -m "remove old doc..."
-          git clone --depth 1 ${{ env.FEMPYGITURL }}
-          cp -rL dune-fempy/doc .
-          cp conf.py doc
-          cp -r notebooks/* doc
+          mkdir doc
+          # now copy all artifact files
+          cp -a artifacts/. doc/
+          # use the correct conf.py file from the github module
           cp conf.py doc
           git add doc
           git commit -m "...add new doc"
