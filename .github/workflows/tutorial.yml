@@ -190,7 +190,7 @@ jobs:
         run: |
           echo "PIPPRE=--pre" >> $GITHUB_ENV
       - name: setup python ${{ matrix.python }}
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: environmentLog
@@ -308,7 +308,9 @@ jobs:
           echo "USING python"
           python --version
 
-          echo "==== small cmake project (with Development) ==="
+          echo "==== small cmake project (with set ROOT_DIR) ==="
+          echo "Python3_ROOT_DIR=$Python3_ROOT_DIR"
+          echo "Python_ROOT_DIR=$Python_ROOT_DIR"
           cmake -S ci/test-find-python -B ci/test-find-python/build
           echo "===== second run ===="
           # Force FindPython3 to only consider the active venv
@@ -317,13 +319,15 @@ jobs:
             -B ci/test-find-python/build-only \
             -DPython3_FIND_VIRTUALENV=ONLY
           echo "===== done ====="
-          echo "==== small cmake project (without Development) ==="
-          cmake -S ci/test-find-python1 -B ci/test-find-python1/build
+          echo "==== small cmake project (unset ROOT_DIR) ==="
+          env -u Python3_ROOT_DIR \
+          cmake -S ci/test-find-python -B ci/test-find-python/build
           echo "===== second run ===="
           # Force FindPython3 to only consider the active venv
+          env -u Python3_ROOT_DIR \
           cmake \
-            -S ci/test-find-python1 \
-            -B ci/test-find-python1/build-only \
+            -S ci/test-find-python \
+            -B ci/test-find-python/build-only \
             -DPython3_FIND_VIRTUALENV=ONLY
           echo "===== done ====="
 
