@@ -51,7 +51,7 @@ tests = {
       "overview_of_advection_solver.py",
     ]}
 
-if False: # just for quick testing - change to False for full tutorial build
+if True: # just for quick testing - change to False for full tutorial build
     tests = {
         "coreA":[
           "crystal.py",
