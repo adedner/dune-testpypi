@@ -226,7 +226,7 @@ jobs:
             wget -qO /tmp/miniforge.sh https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
             bash /tmp/miniforge.sh -b -p $HOME/miniforge
             # export PATH="$HOME/miniforge/bin:$PATH"
-            PATH="$HOME/miniforge/bin:$PATH" conda install -y -n base -c conda-forge mamba
+            PATH="$HOME/miniforge/bin:$PATH" conda install -y -n base -c conda-forge mamba \
                   --destination ../artifacts-${{ matrix.test }} \
             PATH="$HOME/miniforge/bin:$PATH" mamba create -y -n petsc -c conda-forge python=${{ matrix.python }} petsc petsc4py openmpi mpi4py
             source $HOME/miniforge/bin/activate petsc
@@ -345,6 +345,28 @@ jobs:
 
           echo "=== CMake ==="
           cmake --version
+
+          echo "=== venv Python files ==="
+          ls -l "$VIRTUAL_ENV/bin/python3"
+          ls -l "$VIRTUAL_ENV/include" || true
+
+          echo "=== base Python ==="
+          ls -l "$(dirname "$(which python3)")/../include" || true
+
+          echo "=== Python config ==="
+          "$VIRTUAL_ENV/bin/python3" -c '
+                import sys, sysconfig
+                print("executable:", sys.executable)
+                print("prefix:", sys.prefix)
+                print("base_prefix:", sys.base_prefix)
+                print("include:", sysconfig.get_config_var("INCLUDEPY"))
+                print("libdir:", sysconfig.get_config_var("LIBDIR"))
+                print("LDLIBRARY:", sysconfig.get_config_var("LDLIBRARY"))
+          '
+
+          echo "=================== exporting Python3_EXECUTABLE"
+          export Python3_EXECUTABLE="$VIRTUAL_ENV/bin/python3"
+
 
           dunecontrol --current all
 
