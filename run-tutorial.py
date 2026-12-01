@@ -65,7 +65,7 @@ if True: # just for quick testing - change to False for full tutorial build
           "cylinder.py"
         ]}
 
-disabled = ["3dexample.py","parallelrun"]
+disabled = ["3dexample.py","parallelrun.py"]
 
 def makeNotebook(base,script,notebook):
     # simply running make fails with 'parallelrun' for some reason
@@ -80,12 +80,15 @@ def makeNotebook(base,script,notebook):
 
 # This block of code enables us to call the script from command line.
 def execute(process, make_notebook):
+
     if sys.version_info.minor < 10 and "overview_of_advection_solver" in process:
         # Leads to ValueError: numpy.dtype size changed, may indicate binary incompatibility. Expected 96 from C header, got 88 from PyObject
         print("Skipping landlab example due to issue with Python 3.9")
         return [process,'skipped']
+    if process in disabled:
+        return [process,'disabled']
+
     print("START:",process,"...",flush=True)
-    if process in disabled: return [process,'disabled']
     script = process
     base = process[:-3] # remove .py
     codeOnly = f"{base}_script.py"
@@ -97,7 +100,8 @@ def execute(process, make_notebook):
     result = subprocess.run(cmd)
     ret = result.returncode
     if not ret == 0:
-        return
+        return [process,'failed [build script]']
+
     cmd = ['env','PYTHONUNBUFFERED=1','DUNEPY_DISABLE_PLOTTING=1','python',
               f"build-cmake/demos/{codeOnly}"]
     print("...",cmd,flush=True)
@@ -106,6 +110,8 @@ def execute(process, make_notebook):
     ret = result.returncode
     used = time.time() - start
     print("...",codeOnly,f"completed ({ret}) in {used}sec",flush=True)
+    if not ret == 0:
+        return [process,'failed [run script]']
     
     # on success also build notebook
     if make_notebook == 1 and ret == 0:
@@ -114,6 +120,8 @@ def execute(process, make_notebook):
         used2 = time.time() - start
         print("...",notebook,f"completed ({ret}) in {used2}sec",flush=True)
         used += used2
+        if not ret == 0:
+            return [process,'failed [notebook]']
 
     return [script,ret,used]
 
