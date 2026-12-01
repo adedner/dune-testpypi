@@ -102,11 +102,10 @@ def execute(process, make_notebook):
     if not ret == 0:
         return [process,'failed [build script]']
 
-    cmd = ['env','PYTHONUNBUFFERED=1','DUNEPY_DISABLE_PLOTTING=1','python',
-              f"build-cmake/demos/{codeOnly}"]
+    cmd = ['env','PYTHONUNBUFFERED=1','DUNEPY_DISABLE_PLOTTING=1','python',codeOnly]
     print("...",cmd,flush=True)
     start = time.time()
-    result = subprocess.run(cmd)
+    result = subprocess.run(cmd, cwd="build-cmake/demos")
     ret = result.returncode
     used = time.time() - start
     print("...",codeOnly,f"completed ({ret}) in {used}sec",flush=True)
