@@ -89,7 +89,9 @@ jobs:
                               "fembranch": "${{ env.TAG }}",
                               "femexpbranch": "${{ env.TAG }}",
                               "download": "github",
-                              "runTests": "${{ env.RUNTESTS }}" }'
+                              "runTests": "${{ env.RUNTESTS }}",
+                              "distinct_id": "ON"
+                             }'
       - name: Await Run ID ${{ steps.return_dispatch.outputs.run_id }}
         if: github.event.inputs.tag != 'cleanup'
         uses: Codex-/await-remote-run@v3

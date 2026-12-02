@@ -135,7 +135,12 @@ jobs:
           owner: dune-project
           ref: ${{ github.event.inputs.testingbranch }}
           workflow: testing.yml
-          workflow_inputs: '{ "logLevel": "${{ github.event.inputs.logLevel }}", "branch": "${{ github.event.inputs.branch }}", "fembranch": "${{ github.event.inputs.fembranch }}", "download": "${{ env.DOWNURL }}", "runTests": "${{ env.RUNTESTS }}" }'
+          workflow_inputs: '{ "logLevel": "${{ github.event.inputs.logLevel }}",
+                              "branch": "${{ github.event.inputs.branch }}",
+                              "fembranch": "${{ github.event.inputs.fembranch }}",
+                              "download": "${{ env.DOWNURL }}",
+                              "runTests": "${{ env.RUNTESTS }}", "distinct_id": "ON"
+                            }'
           # workflow_timeout_seconds: 120
       - name: Await Run ID ${{ steps.return_dispatch.outputs.run_id }}
         uses: Codex-/await-remote-run@v3
