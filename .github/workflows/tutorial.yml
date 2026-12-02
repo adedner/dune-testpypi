@@ -410,7 +410,7 @@ jobs:
           git commit -m "...add new doc"
           git push -f
       - name: build unstable doc
-        uses: codex-/return-dispatch@v3.0.2   # v2
+        uses: codex-/return-dispatch@v4
         id: return_dispatch
         with:
           token: ${{ secrets.Dispatch_Secret }}
@@ -420,7 +420,7 @@ jobs:
           workflow: tutorial.yml
           workflow_inputs: '{ "version": "unstable" }'
       - name: Await Run ID ${{ steps.return_dispatch.outputs.run_id }}
-        uses: Codex-/await-remote-run@v2
+        uses: Codex-/await-remote-run@v3
         with:
           token: ${{ secrets.Dispatch_Secret }}
           repo: dune-fem-tutorial
