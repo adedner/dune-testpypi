@@ -13,7 +13,7 @@ fi
 
 syncmodule()
 {
-  set +e
+  set -e
   m=$1 # module name (name)
   p=$2 # module path (dune-project's gitlab)
 
@@ -50,19 +50,32 @@ syncmodule()
     git checkout master
     # first push the older tags
     git push --tags
+
     # possibly remove a tag
-    if [ ! -z $deltag ] ; then
+    if [ ! -z "$deltag" ] ; then
       echo "removing $tag from $m due to failure"
-      git push origin :refs/tags/$tag
+      git push origin --delete "$tag"
+
+      # verify that the release tag is no longer present
+      if git ls-remote --tags origin "refs/tags/$tag" | grep -q . ; then
+        echo "ERROR: failed to remove $tag from $m"
+        exit 1
+      fi
     else
       # get the new data from the mirror step
       git fetch
       git pull
 
       # generate the new tag and push it
-      echo "radd $tag to $m"
-      git tag -a $tag -m "from github action"
-      git push origin $tag
+      echo "add $tag to $m"
+      git tag -a "$tag" -m "from github action"
+      git push origin "$tag"
+
+      # verify that the release tag exists on github
+      if ! git ls-remote --tags origin "refs/tags/$tag" | grep -q . ; then
+        echo "ERROR: failed to push $tag to $m"
+        exit 1
+      fi
     fi
     cd ..
   fi
@@ -89,6 +102,8 @@ femmodules=(
   [dune-fem]='dune-fem.git'
   [dune-fem-dg]='dune-fem-dg.git'
   [dune-vem]='dune-vem.git'
+  [dune-fem-examples]='dune-fem-examples.git'
+  [dune-fem-tutorial]='dune-fem-tutorial.git'
 )
 declare -A extramodules
 extramodules=(

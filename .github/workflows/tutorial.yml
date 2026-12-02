@@ -175,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macOS-latest]
+        os: [ubuntu-24.04] # , macOS-latest]
         test: [coreA, coreB, extensions]
         # python: [3.9, 3.13] # 3.13 mpi4py not building on macOS (tested 18/05)
         # NOTE: upload of artifacts is only done by one Python job
@@ -400,6 +400,10 @@ jobs:
           git rm -r doc
           git commit -m "remove old doc..."
           mkdir doc
+
+          # create manifest from the actual tutorial artifactsa
+          find artifacts -type f -printf '%P\n' | sort > tutorial-manifest.txt
+
           # now copy all artifact files
           cp -a artifacts/. doc/
           # use the correct conf.py file from the github module

@@ -61,15 +61,6 @@ jobs:
             . tmpvenv/bin/activate
             pip install scikit-build requests
             git clone --depth 1 https://gitlab.dune-project.org/core/dune-common.git
-            # git clone --depth 1 https://github.com/dune-project/dune-common.git
-            # OLD: dev tagging based on previous tags in repo
-            # ver=`grep "\-git" dune-common/dune.module | awk -F'Version:|-git' '{print $2}' | tr -d '[:space:]'`
-            # if [ "x$ver" = "x" ] ; then
-            #   echo "Automatic tagging only on master branch for now"
-            #   exit 1
-            # fi
-            # tag=$ver.dev`date +%Y%m%d`
-            # NEW: obtain latest version on pypi and increase last digget by one
             cd dune-common
             tag=`./bin/dunepackaging.py --getversion`
             cd ..
@@ -96,6 +87,7 @@ jobs:
           workflow_inputs: '{ "logLevel": "${{ github.event.inputs.logLevel }}",
                               "branch": "${{ env.TAG }}",
                               "fembranch": "${{ env.TAG }}",
+                              "femexpbranch": "${{ env.TAG }}",
                               "download": "github",
                               "runTests": "${{ env.RUNTESTS }}" }'
       - name: Await Run ID ${{ steps.return_dispatch.outputs.run_id }}
@@ -150,9 +142,30 @@ jobs:
         with:
           name: packages
           path: dist
-      - name: remove repository tar.gz since it can't be uploaded
-        run: rm dist/repos.tar.gz
+      - name: validate package artifacts
         shell: bash
+        run: |
+          rm -f dist/repos.tar.gz
+
+          python -m pip install twine
+          python -m twine check dist/*
+
+          expected="${VERSION#v}"
+
+          shopt -s nullglob
+          packages=(dist/*.whl dist/*.tar.gz)
+
+          if [ ${#packages[@]} -eq 0 ]; then
+            echo "ERROR: no Python distributions found"
+            exit 1
+          fi
+
+          for f in "${packages[@]}"; do
+            if [[ "$f" != *"$expected"* ]]; then
+              echo "ERROR: package $f does not match release version $expected"
+              exit 1
+            fi
+          done          
       - name: Publish package to pypi
         if: github.event.inputs.upload == 'pypi'
         uses: pypa/gh-action-pypi-publish@release/v1
