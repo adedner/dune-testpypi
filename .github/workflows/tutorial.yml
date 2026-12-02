@@ -11,8 +11,6 @@ env:
 
 # Controls when the action will run.
 on:        # yamllint disable-line rule:truthy
-  # schedule test for nightly build
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
     # Note: the defaults are repeated within the 'env' section
     #       of some of the jobs so any change to the default
@@ -177,11 +175,11 @@ jobs:
       matrix:
         os: [ubuntu-24.04] # , macOS-latest]
         test: [coreA, coreB, extensions]
-        # python: [3.9, 3.13] # 3.13 mpi4py not building on macOS (tested 18/05)
-        # NOTE: upload of artifacts is only done by one Python job
-        #       if changing 3.14 then also remember to change the if
-        #       statement in the final step!
-        python: ['3.10', '3.14']
+        python: ['3.14', '3.10']
+    # NOTE: upload of artifacts is only done by one Python job
+    env:
+      ARTIFACT_OS: ubuntu-24.04
+      ARTIFACT_PYTHON: '3.10'
     runs-on: ${{ matrix.os }}
     steps:
       - name: starting
@@ -366,7 +364,7 @@ jobs:
           fi
         shell: bash
       - name: Upload Notebook
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.14'
+        if: matrix.os == env.ARTIFACT_OS && matrix.python == env.ARTIFACT_PYTHON
         uses: actions/upload-artifact@v7
         with:
           name: artifacts-${{ matrix.test }}
