@@ -47,7 +47,7 @@ syncmodule()
     exit 1
   else
     cd gh$m
-    git checkout master
+    # git checkout master
     # first push the older tags
     git push --tags
 
