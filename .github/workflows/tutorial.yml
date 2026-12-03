@@ -287,9 +287,13 @@ jobs:
       - name: Get number of CPU cores
         uses: SimenB/github-actions-cpu-cores@v3
         id: cpu-cores
-      - name: Set tutorial path
+      - name: Set tutorial path (Lund)
         if: github.event.inputs.download == 'lund'
         run: echo "FEMEXPGITURL=https://gitlab.maths.lu.se/dune/dune-fem-examples.git" >> $GITHUB_ENV
+      - name: Set tutorial path (Github)
+        if: github.event.inputs.download == 'github'
+        run: |
+          echo "FEMEXPGITURL=https://github.com/${{ github.repository_owner }}/dune-fem-examples.git" >> $GITHUB_ENV
       - name: Run tutorial
         run: |
           set -e
