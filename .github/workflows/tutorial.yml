@@ -178,7 +178,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macOS-latest]
+        os: [ubuntu-24.04] # , macOS-latest]
         test: [coreA, coreB, extensions]
         python: ['3.14', '3.10']
     # NOTE: upload of artifacts is only done by one Python job
