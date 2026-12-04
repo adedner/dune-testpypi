@@ -28,6 +28,7 @@ tests = {
       "dune-fempy.py",
       "laplace-adaptive.py",
       "laplace-dwr.py",
+      "laplace-dwr-algorithm.py",
       "mcf.py",
       "mcf-algorithm.py",
       "spiral.py",
@@ -37,7 +38,6 @@ tests = {
       "crystal.py",
       "wave.py",
       "parallelrun.py",
-      # "mixed_poisson.py",      # malloc(): unsorted double linked list corrupted
     ],
     "extensions":[
       "solversExternal.py",
@@ -65,7 +65,9 @@ if False: # just for quick testing - change to False for full tutorial build
           "cylinder.py"
         ]}
 
-disabled = ["3dexample.py","parallelrun.py"]
+disabled = ["3dexample.py","parallelrun.py",
+            "mixed_poisson.py"]                 # malloc(): unsorted double linked list corrupted
+]
 
 def makeNotebook(base,script,notebook):
     # simply running make fails with 'parallelrun' for some reason

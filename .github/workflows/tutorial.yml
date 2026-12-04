@@ -185,8 +185,16 @@ jobs:
     env:
       ARTIFACT_OS: ubuntu-24.04
       ARTIFACT_PYTHON: '3.10'
+      MAKE_NOTEBOOK: '0'
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Select notebook artifact job
+        shell: bash
+        run: |
+          if [[ "${{ matrix.os }}" == "$ARTIFACT_OS" && \
+                "${{ matrix.python }}" == "$ARTIFACT_PYTHON" ]]; then
+            echo "MAKE_NOTEBOOK=1" >> "$GITHUB_ENV"
+          fi
       - name: starting
         uses: actions/checkout@v6
       - name: pipPreOrNot
@@ -271,7 +279,6 @@ jobs:
           ls dist
           if [ "$RUNNER_OS" == "Linux" ]; then
             source $HOME/miniforge/bin/activate petsc
-            # export PATH="$HOME/miniforge/bin:$PATH"
             export PETSC_DIR="$CONDA_PREFIX"
             export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:$LD_LIBRARY_PATH"
             export CPATH="$CONDA_PREFIX/include:$CPATH"
@@ -297,7 +304,6 @@ jobs:
       - name: Run tutorial
         run: |
           set -e
-          # env -i HOME="$HOME" PATH="$PATH" /home/dedner/miniforge/bin/python -m pip install --no-cache-dir -vvv --find-links=/tmp/dist dune-fem==2.12.0.3
           if [ "$RUNNER_OS" == "Linux" ]; then
             source $HOME/miniforge/bin/activate petsc
             export PATH="$HOME/miniforge/bin:$PATH"
@@ -305,10 +311,6 @@ jobs:
             export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:$LD_LIBRARY_PATH"
             export CPATH="$CONDA_PREFIX/include:$CPATH"
             export PKG_CONFIG_PATH="$CONDA_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
-             # change back to 1
-            export MAKE_NOTEBOOK=1
-          else
-            export MAKE_NOTEBOOK=0
           fi
           echo "================================"
           source dune-env/bin/activate
@@ -351,26 +353,31 @@ jobs:
                  ${{ steps.cpu-cores.outputs.count }} \
                  $MAKE_NOTEBOOK
 
-          if [ "$MAKE_NOTEBOOK" == "1" ]; then
-            mkdir -p ../artifacts-${{ matrix.test }}
-
-            FEMTUTURL="${FEMEXPGITURL/examples/tutorial}"
-            echo "Cloning from $FEMTUTURL"
-            git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMTUTURL"
-
-            rsync -a \
-                --exclude='artifacts/' \
-                --exclude='checks/' \
-                --exclude='CMakeLists.txt' \
-                dune-fem-tutorial/doc/ \
-                "../artifacts-${{ matrix.test }}/"
-
-            python dune-fem-tutorial/doc/copy_tutorial_artifacts.py \
-                  --source build-cmake/demos \
-                  --destination "../artifacts-${{ matrix.test }}" \
-                  $(cat build-cmake/tutorial-artifacts.txt)
-          fi
+      - name: Collect tutorial artifacts
+        if: env.MAKE_NOTEBOOK == '1'
         shell: bash
+        run: |
+          set -e
+          FEMTUTURL="${FEMEXPGITURL/examples/tutorial}"
+          echo "Cloning from $FEMTUTURL"
+          git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMTUTURL"
+
+          mkdir -p "artifacts-${{ matrix.test }}/artifacts"
+          rsync -a \
+            --exclude='artifacts/' \
+            --exclude='checks/' \
+            --exclude='CMakeLists.txt' \
+            dune-fem-tutorial/doc/ \
+            "artifacts-${{ matrix.test }}/"
+          python dune-fem-tutorial/doc/copy_tutorial_artifacts.py \
+            --source dune-fem-examples/build-cmake/demos \
+            --destination "artifacts-${{ matrix.test }}" \
+            $(cat dune-fem-examples/build-cmake/tutorial-artifacts.txt)
+          rsync -a \
+            --files-from="$GITHUB_WORKSPACE/${{ matrix.test }}-artifacts-to-keep.txt" \
+            dune-fem-tutorial/doc/artifacts/ \
+            "artifacts-${{ matrix.test }}/artifacts/"
+
       - name: Upload Notebook
         if: matrix.os == env.ARTIFACT_OS && matrix.python == env.ARTIFACT_PYTHON
         uses: actions/upload-artifact@v7

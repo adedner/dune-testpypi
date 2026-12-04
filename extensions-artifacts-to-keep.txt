@@ -1,0 +1,1 @@
+# Enter additional non-generated artifacts relative to the doc/artifacts folder

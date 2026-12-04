@@ -1,0 +1,8 @@
+# Enter additional non-generated artifacts relative to the doc/artifacts
+figures/
+mixed_poisson_nb.ipynb
+mixed_poisson.py
+mixed_poisson_script.py
+parallelrun_nb.ipynb
+parallelrun.py
+parallelrun_script.py
