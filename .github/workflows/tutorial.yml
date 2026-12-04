@@ -359,6 +359,7 @@ jobs:
         run: |
           set -e
           FEMTUTURL="${FEMEXPGITURL/examples/tutorial}"
+          pip install pillow # need PIL.Image in copy_tutorial_artifacts
           echo "Cloning from $FEMTUTURL"
           git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMTUTURL"
 
