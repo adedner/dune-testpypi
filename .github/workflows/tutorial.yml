@@ -384,6 +384,7 @@ jobs:
         with:
           name: artifacts-${{ matrix.test }}
           path: artifacts-${{ matrix.test }}
+          include-hidden-files: true
 
   pushnbs:
     name: push artifacts
