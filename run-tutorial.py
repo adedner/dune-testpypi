@@ -66,7 +66,7 @@ if False: # just for quick testing - change to False for full tutorial build
         ]}
 
 disabled = ["3dexample.py","parallelrun.py",
-            "mixed_poisson.py"]                 # malloc(): unsorted double linked list corrupted
+            "mixed_poisson.py",                    # malloc(): unsorted double linked list corrupted
 ]
 
 def makeNotebook(base,script,notebook):
