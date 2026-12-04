@@ -178,7 +178,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04] # , macOS-latest]
+        os: [ubuntu-24.04, macOS-latest]
         test: [coreA, coreB, extensions]
         python: ['3.14', '3.10']
     # NOTE: upload of artifacts is only done by one Python job
@@ -362,7 +362,6 @@ jobs:
                 --exclude='artifacts/' \
                 --exclude='checks/' \
                 --exclude='CMakeLists.txt' \
-                --exclude='conf.py.in' \
                 dune-fem-tutorial/doc/ \
                 "../artifacts-${{ matrix.test }}/"
 
@@ -413,8 +412,11 @@ jobs:
 
           # now copy all artifact files
           cp -a artifacts/. doc/
-          # use the correct conf.py file from the github module
-          cp conf.py doc
+          # the following is removed because this makes it hard to update
+          # the conf.py file in the dune-project-gitlab instance of
+          # dune-fem-tutorial so obtaining conf.py from there - see rsync above
+          ## use the correct conf.py file from the github module
+          # cp conf.py doc
           git add doc
           git commit -m "...add new doc"
           git push -f
