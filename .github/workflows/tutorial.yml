@@ -407,7 +407,7 @@ jobs:
           git commit -m "remove old doc..."
           mkdir doc
 
-          # create manifest from the actual tutorial artifactsa
+          # create manifest from the actual tutorial artifacts
           find artifacts -type f -printf '%P\n' | sort > tutorial-manifest.txt
 
           # now copy all artifact files
@@ -418,6 +418,7 @@ jobs:
           ## use the correct conf.py file from the github module
           # cp conf.py doc
           git add doc
+          git add tutorial-manifest.txt
           git commit -m "...add new doc"
           git push -f
       - name: build unstable doc
