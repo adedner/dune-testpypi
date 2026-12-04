@@ -353,32 +353,29 @@ jobs:
                  ${{ steps.cpu-cores.outputs.count }} \
                  $MAKE_NOTEBOOK
 
-      - name: Collect tutorial artifacts
-        if: env.MAKE_NOTEBOOK == '1'
-        shell: bash
-        run: |
-          set -e
-          FEMTUTURL="${FEMEXPGITURL/examples/tutorial}"
-          # pip install pillow # need PIL.Image in copy_tutorial_artifacts
-          echo "Cloning from $FEMTUTURL"
-          git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMTUTURL"
-          dunecontrol --only=dune-fem-tutorial all
+          if [ "$MAKE_NOTEBOOK" == '1' ]
+          then
+            FEMTUTURL="${FEMEXPGITURL/examples/tutorial}"
+            echo "Cloning from $FEMTUTURL"
+            git clone --depth 1 -b "${{ github.event.inputs.femexpbranch }}" "$FEMTUTURL"
+            dunecontrol --only=dune-fem-tutorial all
 
-          mkdir -p "artifacts-${{ matrix.test }}/artifacts"
-          rsync -a \
-            --exclude='artifacts/' \
-            --exclude='checks/' \
-            --exclude='CMakeLists.txt' \
-            dune-fem-tutorial/doc/ \
-            "artifacts-${{ matrix.test }}/"
-          python dune-fem-tutorial/doc/copy_tutorial_artifacts.py \
-            --source dune-fem-examples/build-cmake/demos \
-            --destination "artifacts-${{ matrix.test }}" \
-            $(cat dune-fem-examples/build-cmake/tutorial-artifacts.txt)
-          rsync -a \
-            --files-from="$GITHUB_WORKSPACE/${{ matrix.test }}-artifacts-to-keep.txt" \
-            dune-fem-tutorial/doc/artifacts/ \
-            "artifacts-${{ matrix.test }}/artifacts/"
+            mkdir -p "artifacts-${{ matrix.test }}/artifacts"
+            rsync -a \
+              --exclude='artifacts/' \
+              --exclude='checks/' \
+              --exclude='CMakeLists.txt' \
+              dune-fem-tutorial/doc/ \
+              "artifacts-${{ matrix.test }}/"
+            python dune-fem-tutorial/doc/copy_tutorial_artifacts.py \
+              --source dune-fem-examples/build-cmake/demos \
+              --destination "artifacts-${{ matrix.test }}" \
+              $(cat dune-fem-examples/build-cmake/tutorial-artifacts.txt)
+            rsync -a \
+              --files-from="$GITHUB_WORKSPACE/${{ matrix.test }}-artifacts-to-keep.txt" \
+              dune-fem-tutorial/doc/artifacts/ \
+              "artifacts-${{ matrix.test }}/artifacts/"
+          fi
 
       - name: Upload Notebook
         if: matrix.os == env.ARTIFACT_OS && matrix.python == env.ARTIFACT_PYTHON
