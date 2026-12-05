@@ -353,6 +353,8 @@ jobs:
                  ${{ steps.cpu-cores.outputs.count }} \
                  $MAKE_NOTEBOOK
 
+          cd ..
+
           if [ "$MAKE_NOTEBOOK" == '1' ]
           then
             FEMTUTURL="${FEMEXPGITURL/examples/tutorial}"
